@@ -2,7 +2,7 @@ name: Build and publish
 
 on:
   schedule:
-    - cron: "*/30 * * * *"   # every 30 min (GitHub may delay a few minutes)
+    - cron: "7,37 * * * *"   # every 30 min (GitHub may delay a few minutes)
   workflow_dispatch:          # "Run workflow" button
   push:
     branches: [main]
