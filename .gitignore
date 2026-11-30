@@ -1,0 +1,6 @@
+site/
+dev/fixtures/
+dev/shots/
+__pycache__/
+*.pyc
+.DS_Store
