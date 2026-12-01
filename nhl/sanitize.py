@@ -22,7 +22,7 @@ SERVICES = {"", "Viaplay", "Disney+"}  # where to watch in Finland
 TEAM_KEYS = {"abbrev", "place", "name", "logo", "dark_logo"}
 STATUSES = set(_STATE.values()) | set(_SCHEDULE_STATE.values())
 
-_LOGO_RE = re.compile(r"^https://assets\.nhle\.com/logos/nhl/svg/[A-Z]{2,4}_(light|dark)\.svg$")
+_LOGO_RE = re.compile(r"^https://assets\.nhle\.com/logos/nhl/svg/[A-Z]{2,4}_(?:[a-z0-9]+_)?(light|dark)\.svg$")  # e.g. WSH_secondary_light.svg
 _UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 _ABBREV_RE = re.compile(r"^[A-Z]{2,4}$")
 _NAME_RE = re.compile(r"^[^\d<>()\[\]{}:;,]{1,40}$")  # a player's last name: no digits or punctuation

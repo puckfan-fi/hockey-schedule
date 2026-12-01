@@ -276,9 +276,9 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
                 f'<div class="game {e(st)}{prime}" data-teams="{e(a["abbrev"])} {e(h["abbrev"])}" data-finns="{1 if fin_names else 0}">'
                 f'<div class="when">{when}</div><div class="mid">'
                 f'<div class="matchup">'
-                f'<span class="team" title="{e(a["place"])} {e(a["name"])}">{logo(a["logo"], a["dark_logo"], a["abbrev"], "logo md", away=True)}<span class="nm">{e(a["name"] or a["abbrev"])}</span></span>'
+                f'<span class="team" title="{e(a["place"])} {e(a["name"])}">{abbr_logo(a["abbrev"], "logo md", away=True)}<span class="nm">{e(a["name"] or a["abbrev"])}</span></span>'
                 f'<span class="at">@</span>'
-                f'<span class="team" title="{e(h["place"])} {e(h["name"])}">{logo(h["logo"], h["dark_logo"], h["abbrev"], "logo md")}<span class="nm">{e(h["name"] or h["abbrev"])}</span></span>'
+                f'<span class="team" title="{e(h["place"])} {e(h["name"])}">{abbr_logo(h["abbrev"], "logo md")}<span class="nm">{e(h["name"] or h["abbrev"])}</span></span>'
                 f'</div><div class="meta">{chips}{fins}<span class="venue">{e(" · ".join(meta))}</span></div></div></div>'
             )
         out.append("</section>")
