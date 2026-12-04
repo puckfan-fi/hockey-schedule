@@ -493,7 +493,7 @@ def render_finns(players: list, tonight: date, updated: str, window_days: int, m
     skaters.sort(key=lambda p: (-tot(p, "points"), -tot(p, "goals"), -len(p["games"]), name(p)))
     goalies.sort(key=lambda p: (-len(p["games"]), name(p)))
 
-    out = [f'<div class="banner warn">⚠️ <span>Contains results · Finnish-born players, last {max_games} games '
+    out = [f'<div class="banner warn">⚠️ <span>Contains results · Finnish players (by nationality), last {max_games} games '
            f'within {window_days} days.</span></div>',
            '<div class="toolbar seg" role="group">'
            '<button type="button" class="toggle on" data-pos="A">All</button>'

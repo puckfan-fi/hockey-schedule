@@ -111,3 +111,17 @@ while d <= date(2026, 12, 5):
          {"pageCount": 1, "totalProductCount": len(prods), "_embedded": {"viaplay:products": prods}})
     d += timedelta(days=1)
 print("viaplay fixtures written")
+
+# ---- nationality (NHL stats service) ----
+import urllib.parse
+r = json.load(open(os.path.join(OUT, fixture_name("/v1/roster/MTL/current"))))
+r["forwards"].append({"id": 8482775, "firstName": {"default": "Oliver"}, "lastName": {"default": "Kapanen"},
+                      "sweaterNumber": 91, "positionCode": "C", "birthCity": {"default": "Timra"}, "birthCountry": "SWE",
+                      "headshot": ""})
+save("/v1/roster/MTL/current", r)
+save("/v1/player/8482775/game-log/now", {"gameLog": []})
+expr = 'seasonId=20262027 and gameTypeId=2 and (nationalityCode="FIN" or birthCountryCode="FIN")'
+for kind, rows in (("skater", [{"playerId": 8482775, "nationalityCode": "FIN", "birthCountryCode": "SWE"}]), ("goalie", [])):
+    url = f"https://api.nhle.com/stats/rest/en/{kind}/bios?limit=-1&cayenneExp={urllib.parse.quote(expr)}"
+    save(re.sub(r"^https?://", "", url), {"data": rows, "total": len(rows)})
+print("nationality fixtures written")

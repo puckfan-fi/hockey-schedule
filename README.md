@@ -101,5 +101,6 @@ It then rebuilds every 30 minutes. GitHub pauses scheduled runs in public repos 
   `USE_TEAM_LOGOS = False` switches back to neutral colour badges (away team outlined), which makes
   no requests to NHL servers at all.
 - Keep it non-commercial: no ads, no paid access, no NHL branding as the site's own name or icon.
-- "Finnish players" means Finnish-born (`birthCountry == "FIN"`), from current team rosters.
+- "Finnish players" means Finnish **nationality**, from the NHL stats service (so e.g. Finns born in
+  Sweden count). Players who haven't played yet this season fall back to birth country.
   Game-by-game stats come from each player's game log, and the team W/L comes from the score feed.

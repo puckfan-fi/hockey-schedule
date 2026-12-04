@@ -11,6 +11,7 @@ import hashlib
 import os
 import shutil
 import sys
+import urllib.parse
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -28,12 +29,37 @@ FINN_WINDOW_DAYS = 14       # Finnish players: only games in this window...
 FINN_MAX_GAMES = 5          # ...and at most this many per player
 COUNTRY = "FIN"
 OUT = "site"
+STATS_API = "https://api.nhle.com/stats/rest/en"  # has players' nationality
 VIAPLAY_DAYS_AHEAD = 8      # how far ahead to read Viaplay's schedule (it publishes ~1 week)
 USE_TEAM_LOGOS = True       # official team logos (loaded by the browser from the NHL's image server)
 USE_PLAYER_PHOTOS = False   # player headshots; False = initials in team colours
 # ---------------------------------------------------------------------------
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+
+
+def nationality_map(today: date) -> dict:
+    """{playerId: nationalityCode} from the NHL stats service, for this season's players who are
+    Finnish by nationality OR by birth. Birth country alone misses e.g. Finns born in Sweden.
+    Returns {} if the service can't be reached (the roster's birth country is then used)."""
+    y = today.year if today.month >= 7 else today.year - 1
+    season = f"{y}{y + 1}"
+    expr = f'seasonId={season} and gameTypeId=2 and (nationalityCode="{COUNTRY}" or birthCountryCode="{COUNTRY}")'
+    out = {}
+    for kind in ("skater", "goalie"):
+        url = f"{STATS_API}/{kind}/bios?limit=-1&cayenneExp={urllib.parse.quote(expr)}"
+        try:
+            for p in api.get_url(url).get("data", []):
+                out[p["playerId"]] = p.get("nationalityCode") or p.get("birthCountryCode")
+        except Exception as ex:  # noqa: BLE001
+            print(f"  ! nationality data ({kind}) not available: {ex}")
+    return out
+
+
+def is_finnish(player: dict, nationality: dict) -> bool:
+    if player.get("id") in nationality:        # known to the stats service: use nationality
+        return nationality[player["id"]] == COUNTRY
+    return player.get("birthCountry") == COUNTRY  # e.g. hasn't played yet this season
 
 
 def collect_schedule(start: date, end: date) -> list:
@@ -86,12 +112,13 @@ def main() -> int:
     if not teams:  # fallback: teams seen in the schedule
         teams = sorted({g[s]["abbrev"] for g in sched for s in ("away", "home")})
     rosters = api.get_many([f"/v1/roster/{t}/current" for t in teams])
+    nationality = nationality_map(today)
     finns = []
     for t in teams:
         r = rosters.get(f"/v1/roster/{t}/current") or {}
         for grp in ("forwards", "defensemen", "goalies"):
             for p in r.get(grp, []):
-                if p.get("birthCountry") == COUNTRY:
+                if is_finnish(p, nationality):
                     finns.append({"info": p, "team": t})
     finn_names = {}
     for p in finns:
