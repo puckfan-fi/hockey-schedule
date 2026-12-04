@@ -122,7 +122,7 @@ def main() -> int:
                     finns.append({"info": p, "team": t})
     finn_names = {}
     for p in finns:
-        finn_names.setdefault(p["team"], []).append(p["info"]["lastName"]["default"])
+        finn_names.setdefault(p["team"], []).append((p["info"]["lastName"]["default"], p["info"].get("positionCode") == "G"))
 
     # 2) Schedule page — sanitized games + fixed labels + roster names only.
     print("Where to watch (Viaplay)…")

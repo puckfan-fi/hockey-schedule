@@ -99,15 +99,17 @@ def assert_clean(game: dict) -> None:
         fail("finns must have exactly away/home")
     for side in ("away", "home"):
         if not isinstance(f[side], list) or len(f[side]) > 20 or not all(
-                isinstance(n, str) and _NAME_RE.match(n) for n in f[side]):
-            fail(f"finns.{side} contains something that is not a plain name")
+                isinstance(n, dict) and set(n) == {"name", "g"} and isinstance(n["name"], str)
+                and _NAME_RE.match(n["name"]) and isinstance(n["g"], bool) for n in f[side]):
+            fail(f"finns.{side} must be plain names with a yes/no goalie flag")
     if game["service"] not in SERVICES:
         fail(f"service {game['service']!r} not allowed")
 
 
 def set_finns(game: dict, away: list, home: list) -> dict:
-    """Attach Finnish players' last names (roster info, not results)."""
-    game["finns"] = {"away": list(away), "home": list(home)}
+    """Attach Finnish players per team: [(last_name, is_goalie), ...] (roster info, not results)."""
+    game["finns"] = {side: [{"name": n, "g": bool(g)} for n, g in players]
+                     for side, players in (("away", away), ("home", home))}
     assert_clean(game)
     return game
 

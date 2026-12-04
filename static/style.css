@@ -92,7 +92,10 @@ h2.section { font-size: 18px; margin: 26px 2px 10px; }
 .team .nm { font-weight: 600; white-space: nowrap; }
 .at { color: var(--muted); font-size: 12px; }
 .meta { color: var(--muted); font-size: 12.5px; margin-top: 3px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
-.meta .finns { color: var(--fin); font-weight: 600; }
+.meta .finns { color: var(--fin); font-weight: 600; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.finns .fgrp { display: inline-flex; align-items: center; gap: 4px; }
+.finns .gk { font-weight: 500; opacity: .8; }
+.logo.xs { width: 18px; height: 18px; } .badge.xs { font-size: 6.5px; letter-spacing: -.3px; }
 .meta .venue:empty { display: none; }
 .meta .venue { opacity: .9; margin-left: auto; }
 @media (max-width: 520px) { .meta .venue { margin-left: 0; } }

@@ -107,7 +107,7 @@ def headshot(info: dict, team: str) -> str:
     return f'<span class="headshot initials" style="background:{bg};color:{fg}">{e(initials)}</span>'
 
 
-LOGO_PX = {"sm": 26, "md": 32}  # must match .logo.sm / .logo.md in style.css
+LOGO_PX = {"xs": 18, "sm": 26, "md": 32}  # must match .logo.sm / .logo.md in style.css
 
 
 def logo(light: str, dark: str, alt: str, cls: str = "logo", away: bool = False) -> str:
@@ -242,7 +242,7 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
         '<p class="legend">📺 In Finland: <span class="svc viaplay">Viaplay</span> = on Viaplay\'s schedule · '
         '<span class="svc disney">Disney+*</span> = not on Viaplay\'s schedule, which means almost certainly Disney+ (ESPN). '
         'Shown about a week ahead. <span class="prime-key"></span> Gold edge = prime time (starts between 17:00 and 23:00 Finnish time). '
-        + ("" if USE_TEAM_LOGOS else 'Away team = outlined badge.') + '</p>',
+        + ("" if USE_TEAM_LOGOS else 'Away team = outlined badge.') + ' (G) = goalkeeper.</p>',
     ]
     for night in sorted(by_night):
         cls = "day today" if night == tonight else "day"
@@ -270,8 +270,14 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
             if st == "played":
                 chips = '<span class="chip played">✓ Played</span>' + chips
             meta = [x for x in ([g["game_type"]] if g["game_type"] not in ("", "Regular season") else []) + [g["venue"]] if x]
-            fin_names = g["finns"]["away"] + g["finns"]["home"]
-            fins = f'<span class="finns">🇫🇮 {e(", ".join(fin_names))}</span>' if fin_names else ""
+            groups = []
+            for side in ("away", "home"):  # away team first, same order as the matchup
+                players = g["finns"][side]
+                if players:
+                    names = ", ".join(e(p["name"]) + (' <span class="gk">(G)</span>' if p["g"] else "") for p in players)
+                    groups.append(f'<span class="fgrp">{abbr_logo(g[side]["abbrev"], "logo xs")}<span>{names}</span></span>')
+            fin_names = groups
+            fins = f'<span class="finns">🇫🇮 {" ".join(groups)}</span>' if groups else ""
             out.append(
                 f'<div class="game {e(st)}{prime}" data-teams="{e(a["abbrev"])} {e(h["abbrev"])}" data-finns="{1 if fin_names else 0}">'
                 f'<div class="when">{when}</div><div class="mid">'
