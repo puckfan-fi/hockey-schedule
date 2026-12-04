@@ -51,8 +51,9 @@ Each schedule game can show **Viaplay** or **Disney+** (`nhl/finland_tv.py`). Vi
 behind viaplay.fi/urheilu, about a week ahead):
 
 - on Viaplay's schedule → **Viaplay**
-- missing on a night Viaplay has clearly published (≥75 % of the night's games listed and at most
-  2 missing) → **Disney+** (by elimination, so "most likely")
+- missing on a night Viaplay has clearly published (Viaplay already lists a later night, and at
+  least 60 % of this night's games are on Viaplay) → **Disney+\*** (by elimination: the asterisk
+  means "not confirmed by Disney+, almost certainly Disney+")
 - anything else (too far ahead, unusual nights, Viaplay unreachable) → no label
 
 Only these two fixed words can reach the schedule page. If Viaplay's data stops working, the labels

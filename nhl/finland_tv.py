@@ -4,7 +4,7 @@ Viaplay and Disney+ (ESPN) share the Finnish rights (Viaplay 1,150+ games, Disne
 Viaplay's public sports schedule (the data behind viaplay.fi/urheilu) lists every NHL game
 it streams, about a week ahead. So:
   - game found on Viaplay's schedule                       -> "Viaplay"
-  - game missing on a night Viaplay has clearly published  -> "Disney+" (by elimination)
+  - game missing on a night Viaplay has clearly published  -> "Disney+" (by elimination; shown as "Disney+*")
   - otherwise (too far ahead, Viaplay unreachable, ...)    -> "" (no label)
 
 Only these fixed labels ever leave this module; no Viaplay text reaches the pages.
@@ -28,8 +28,9 @@ VIAPLAY_TEAMS = {
 }
 
 MATCH_WINDOW = timedelta(hours=3)   # Viaplay often starts the stream with a studio before puck drop
-MAX_MISSING_PER_NIGHT = 2           # Disney+ has roughly one game per night at most
-MIN_SHARE_PER_NIGHT = 0.75
+# A night counts as "published" when Viaplay already lists a later night too (it publishes night
+# by night) and at least this share of the night's games is on Viaplay (guards against half-published nights).
+MIN_SHARE_PER_NIGHT = 0.6
 
 
 def _utc(s: str) -> datetime:
@@ -93,10 +94,11 @@ def services(games: list, viaplay: list) -> dict:
         if g["status"] in ("postponed", "cancelled"):
             continue
         nights.setdefault(_night(_utc(g["start_utc"])), []).append(g)
-    for night_games in nights.values():
+    viaplay_nights = {_night(start) for _, start in viaplay}
+    for night, night_games in nights.items():
         matched = sum(1 for g in night_games if g["id"] in on_viaplay)
-        missing = len(night_games) - matched
-        if matched and missing <= MAX_MISSING_PER_NIGHT and matched >= MIN_SHARE_PER_NIGHT * len(night_games):
+        later_published = any(n > night for n in viaplay_nights)
+        if matched and later_published and matched >= MIN_SHARE_PER_NIGHT * len(night_games):
             for g in night_games:
                 if g["id"] not in on_viaplay:
                     out[g["id"]] = "Disney+"

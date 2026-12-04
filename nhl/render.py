@@ -240,7 +240,7 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
         '<button type="button" onclick="goTonight()">Jump to tonight</button>'
         '</div>',
         '<p class="legend">📺 In Finland: <span class="svc viaplay">Viaplay</span> = on Viaplay\'s schedule · '
-        '<span class="svc disney">Disney+</span> = not on Viaplay, which means most likely Disney+ (ESPN). '
+        '<span class="svc disney">Disney+*</span> = not on Viaplay\'s schedule, which means almost certainly Disney+ (ESPN). '
         'Shown about a week ahead. <span class="prime-key"></span> Gold edge = prime time (starts between 17:00 and 23:00 Finnish time). '
         + ("" if USE_TEAM_LOGOS else 'Away team = outlined badge.') + '</p>',
     ]
@@ -264,7 +264,7 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
                 when = f'<span class="chip off">{e(st)}</span>'
             a, h = g["away"], g["home"]
             chips = {"Viaplay": '<span class="svc viaplay">Viaplay</span>',
-                     "Disney+": '<span class="svc disney" title="Not on Viaplay\'s schedule, which means most likely Disney+ (ESPN)">Disney+</span>'
+                     "Disney+": '<span class="svc disney" title="Not on Viaplay\'s schedule, which means almost certainly Disney+ (ESPN)">Disney+*</span>'
                      }.get(g["service"], "")
             prime = " prime" if start.hour in PRIME_TIME_HOURS and st == "upcoming" else ""
             if st == "played":
