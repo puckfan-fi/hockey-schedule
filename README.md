@@ -43,8 +43,7 @@ Finnish players pages).
   Revealed games stay open for the browser session. Standings sit behind their own button, with
   playoff spots and wild cards marked.
 - **Finnish players:** behind its own "Show results" gate (revealing Results doesn't open it).
-  One card per player: latest game first, form boxes for recent games, tap for details.
-  Sort by Latest or Points; skater/goalie and "my teams" filters.
+  The latest night's summary is at the top, with skater/goalie and "my teams" filters.
 
 ## Where to watch in Finland
 

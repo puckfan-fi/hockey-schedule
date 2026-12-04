@@ -556,9 +556,38 @@ def render_finns(players: list, tonight: date, updated: str, window_days: int, m
                        f'<span class="v">{main}</span></div><div class="l2">{sub}</div></li>')
         return "".join(lis)
 
-    def card(p):
+    def card(p, mode: str = "latest"):
         g0 = p["games"][0]
         team = p["team"]
+        n = len(p["games"])
+        if mode == "points":
+            if is_g(p):
+                ssa, sga = tot(p, "shotsAgainst"), tot(p, "goalsAgainst")
+                dec = [x.get("decision") for x in p["games"]]
+                big = sv(ssa - sga, ssa)
+                line = f'{dec.count("W")}–{dec.count("L")}–{dec.count("O")} · {n} GP'
+                boxes = "".join(f'<span class="box{" p1" if d == "W" else ""}">{e(d or "–")}</span>' for d in dec)
+                total = f'{ssa - sga}/{ssa} saves'
+                score, lbl = dec.count("W"), "Per game:"
+            else:
+                pm = tot(p, "plusMinus")
+                big = f'{tot(p, "points")} <span class="u">P</span>'
+                line = f'{tot(p, "goals")}+{tot(p, "assists")} · {n} GP'
+                boxes = "".join(
+                    f'<span class="box{" p2" if (x.get("points") or 0) >= 2 else " p1" if (x.get("points") or 0) == 1 else ""}">'
+                    f'{x.get("points", 0) or 0}</span>' for x in p["games"])
+                total = f'{"+" if pm > 0 else ""}{pm} · {tot(p, "shots")} SOG'
+                score, lbl = tot(p, "points"), "Per game:"
+            return (
+                f'<div class="pcard ranked" data-pos="{"G" if is_g(p) else "S"}" data-team="{e(team)}" data-score="{score}" '
+                f'onclick="this.classList.toggle(\'open\')">'
+                f'<div class="ptop"><span class="rk"></span>{abbr_logo(team, "logo lg")}'
+                f'<div class="pwho"><div class="pnm">{e(name(p))}</div>'
+                f'<div class="psub">{e(team_names.get(team, team))} · {POS.get(p["info"].get("positionCode", ""), "")}</div></div>'
+                f'<div class="plast"><div class="big">{big}</div><div class="vs">{line}</div></div></div>'
+                f'<div class="form"><span class="lbl">{lbl}</span>{boxes}<span class="tot">{total}</span>'
+                f'<span class="chev" aria-hidden="true">▾</span></div>'
+                f'<ul class="glist pdet">{detail_rows(p)}</ul></div>')
         if is_g(p):
             sa, ga = g0.get("shotsAgainst", 0), g0.get("goalsAgainst", 0)
             big = f'{sa - ga}/{sa}'
@@ -578,7 +607,6 @@ def render_finns(players: list, tonight: date, updated: str, window_days: int, m
                 f'{x.get("points", 0) or 0}</span>' for x in p["games"])
             total = f'{len(p["games"])} GP · {tot(p, "goals")}+{tot(p, "assists")}'
             score = tot(p, "points")
-        n = len(p["games"])
         return (
             f'<div class="pcard" data-pos="{"G" if is_g(p) else "S"}" data-team="{e(team)}" data-score="{score}" '
             f'onclick="this.classList.toggle(\'open\')">'
@@ -602,16 +630,15 @@ def render_finns(players: list, tonight: date, updated: str, window_days: int, m
 
     out = [f'<div class="banner warn">⚠️ <span>Contains results · Finnish players (by nationality), '
            f'last {max_games} games within {window_days} days.</span></div>',
-           '<div class="toolbar fbar">'
-           '<div class="seg" role="group"><button type="button" class="toggle on" data-pos="A">All</button>'
-           '<button type="button" class="toggle" data-pos="S">Skaters</button>'
-           '<button type="button" class="toggle" data-pos="G">Goalies</button></div>'
-           '<div class="seg" role="group"><button type="button" class="toggle on" data-sort="latest">Latest</button>'
-           '<button type="button" class="toggle" data-sort="points">Points</button></div>'
-           '<button type="button" class="toggle" id="mine">My teams only</button></div>',
-           '<p class="legend" id="mine-note" hidden>Pick your teams with the team filter on the Schedule page.</p>',
-           '<p class="legend">🔥 = 2+ points in a game · Boxes = points per game, newest first (goalies: W/L/O) · '
-           'Tap a player for game-by-game details.</p>']
+           '<div class="vtabs" role="tablist">'
+           '<button type="button" role="tab" class="on" data-sort="latest">Latest games</button>'
+           '<button type="button" role="tab" data-sort="points">Top scorers</button></div>',
+           '<div class="fchips fbar" role="group" aria-label="Filter">'
+           '<button type="button" class="fchip on" data-pos="A">All</button>'
+           '<button type="button" class="fchip" data-pos="S">Skaters</button>'
+           '<button type="button" class="fchip" data-pos="G">Goalies</button>'
+           '<button type="button" class="fchip" id="mine">My teams</button></div>',
+           '<p class="legend" id="mine-note" hidden>Pick your teams with the team filter on the Schedule page.</p>']
 
     # "Latest" view: grouped by the night of each player's most recent game
     out.append('<div id="v-latest">')
@@ -626,17 +653,25 @@ def render_finns(players: list, tonight: date, updated: str, window_days: int, m
                        f'<div class="pcards">{"".join(card(p) for p in sorted(ps, key=latest_key))}</div></section>')
     out.append('</div>')
 
-    # "Points" view: everyone by points over the period (goalies by wins), skaters first
-    ranked = sorted(active, key=lambda p: (is_g(p), -tot(p, "points") if not is_g(p) else
-                                           -sum(1 for x in p["games"] if x.get("decision") == "W"),
-                                           -tot(p, "goals"), name(p)))
-    out.append(f'<div id="v-points" hidden><section class="pgroup"><h2 class="day">Points, last {window_days} days'
-               f'<span class="count">{len(ranked)} players</span></h2>'
-               f'<div class="pcards">{"".join(card(p) for p in ranked)}</div></section></div>')
+    # "Top scorers" view: skaters by points, goalies by wins (then save %), each section ranked
+    sk = sorted([p for p in active if not is_g(p)], key=lambda p: (-tot(p, "points"), -tot(p, "goals"), len(p["games"]), name(p)))
+
+    def gkey(p):
+        sa, ga = tot(p, "shotsAgainst"), tot(p, "goalsAgainst")
+        return (-sum(1 for x in p["games"] if x.get("decision") == "W"), -((sa - ga) / sa if sa else 0), name(p))
+    gk = sorted([p for p in active if is_g(p)], key=gkey)
+    out.append('<div id="v-points" hidden>')
+    for title, ps in ((f"Skaters · points, last {window_days} days", sk), (f"Goalies · wins, last {window_days} days", gk)):
+        if ps:
+            out.append(f'<section class="pgroup"><h2 class="day">{e(title)}<span class="count">{len(ps)} players</span></h2>'
+                       f'<div class="pcards">{"".join(card(p, "points") for p in ps)}</div></section>')
+    out.append('</div>')
 
     if idle:
         names = ", ".join(f'{name(p)} ({p["team"]})' for p in sorted(idle, key=name))
         out.append(f'<p class="muted idle">No games in the last {window_days} days: {e(names)}</p>')
+    out.append('<p class="legend">🔥 = 2+ points in a game · Boxes = points (goalies: W/L/O) per game, newest first · '
+               'Tap a player for game-by-game details.</p>')
 
     script = """
 let pos='A', sort='latest', mine=false; const mineBtn=document.getElementById('mine');
@@ -645,17 +680,18 @@ function applyF(){
   document.getElementById('mine-note').hidden=!(mine&&!my.length);
   mineBtn.classList.toggle('on',mine); mineBtn.setAttribute('aria-pressed',mine);
   document.querySelectorAll('.fbar [data-pos]').forEach(b=>{b.classList.toggle('on',b.dataset.pos===pos);b.setAttribute('aria-pressed',b.dataset.pos===pos)});
-  document.querySelectorAll('.fbar [data-sort]').forEach(b=>{b.classList.toggle('on',b.dataset.sort===sort);b.setAttribute('aria-pressed',b.dataset.sort===sort)});
+  document.querySelectorAll('.vtabs [data-sort]').forEach(b=>{b.classList.toggle('on',b.dataset.sort===sort);b.setAttribute('aria-selected',b.dataset.sort===sort)});
   document.getElementById('v-latest').hidden = sort!=='latest';
   document.getElementById('v-points').hidden = sort!=='points';
   document.querySelectorAll('.pcard').forEach(el=>{
     const ok=(pos==='A'||el.dataset.pos===pos)&&(!useMine||my.includes(el.dataset.team)); el.style.display=ok?'':'none'});
   document.querySelectorAll('.pgroup').forEach(s=>{
     const n=[...s.querySelectorAll('.pcard')].filter(c=>c.style.display!=='none').length;
-    s.style.display=n?'':'none'; const c=s.querySelector('.count'); if(c) c.textContent=n+(s.closest('#v-points')?' players':' played');});
+    s.style.display=n?'':'none'; const c=s.querySelector('.count'); if(c) c.textContent=n+(s.closest('#v-points')?' players':' played');
+    let r=0; s.querySelectorAll('.pcard.ranked').forEach(cd=>{if(cd.style.display!=='none'){cd.querySelector('.rk').textContent=++r}});});
 }
 document.querySelectorAll('.fbar [data-pos]').forEach(b=>b.addEventListener('click',()=>{pos=b.dataset.pos;applyF()}));
-document.querySelectorAll('.fbar [data-sort]').forEach(b=>b.addEventListener('click',()=>{sort=b.dataset.sort;applyF()}));
+document.querySelectorAll('.vtabs [data-sort]').forEach(b=>b.addEventListener('click',()=>{sort=b.dataset.sort;applyF();scrollTo(0,0)}));
 mineBtn.addEventListener('click',()=>{mine=!mine;applyF()});
 applyF();
 """
