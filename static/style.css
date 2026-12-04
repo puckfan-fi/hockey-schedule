@@ -212,3 +212,105 @@ img.tl.dk { display: none; }
   img.tl.lt { display: none; }
   img.tl.dk { display: inline-block; }
 }
+
+/* ===================================================================== layout v2 (phone-first) */
+.titlebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hacts { display: flex; gap: 4px; }
+.iconbtn { background: transparent; border: 0; color: #dbe4f3; font-size: 20px; line-height: 1; padding: 6px 8px;
+           min-width: 40px; min-height: 36px; border-radius: 8px; cursor: pointer; }
+.iconbtn:active { background: rgba(255,255,255,.12); }
+.tabbar { display: none; }
+.phone-only { display: none; }
+.infobtn { display: none; }
+
+/* Schedule card: one row per team, Finns under the team, service label top-right */
+.game { position: relative; grid-template-columns: 56px 1fr; padding: 9px 12px; gap: 4px 10px; }
+.game .when { align-self: center; }
+.when small.played { color: var(--muted); font-weight: 600; font-size: 11.5px; white-space: nowrap; }
+.svcs { position: absolute; top: 9px; right: 10px; display: flex; gap: 4px; }
+.trows { display: grid; gap: 4px; }
+.trow { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.trow .tm { display: flex; flex-direction: column; min-width: 0; }
+.trow .nm { font-weight: 650; font-size: 16px; line-height: 1.25; }
+.trow .fi { color: var(--fin); font-weight: 600; font-size: 13px; line-height: 1.3; }
+.trow .fi .gk { font-weight: 500; opacity: .8; }
+.game.has-svc .trow.away .nm { padding-right: 86px; }
+.game .venue { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.game .venue:empty { display: none; }
+.game.played .trow .nm { font-weight: 500; }
+
+@media (min-width: 601px) {
+  /* wider screens: away and home side by side */
+  .trows { grid-template-columns: 1fr 1fr; gap: 4px 18px; padding-right: 90px; }
+  .game.has-svc .trow.away .nm { padding-right: 0; }
+  .trow.home .nm::before { content: "@ "; color: var(--muted); font-weight: 400; font-size: 13px; }
+}
+
+/* Results: whole hidden card is tappable */
+.result .plain { cursor: pointer; }
+
+/* Standings detail rows (phones) and Finnish players' two-line game list (phones) */
+tr.det { display: none; }
+.glist { display: none; list-style: none; margin: 0; padding: 0; }
+
+/* ===================================================================== phones */
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  header .bar { padding: 8px 12px 8px; }
+  .title { font-size: 16px; }
+  .topnav { display: none; }
+  .infobtn { display: inline-block; }
+  .iconbtn { min-width: 44px; min-height: 44px; font-size: 21px; }
+  body.spoilers header { border-bottom-width: 3px; }
+
+  /* bottom tab bar, within thumb reach */
+  .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+            background: var(--brand); border-top: 1px solid rgba(255,255,255,.08);
+            padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+  .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none;
+              color: #9fb0c8; font-size: 12px; font-weight: 600; min-height: 48px; justify-content: center; border-radius: 10px; }
+  .tabbar a .ico { font-size: 20px; }
+  .tabbar a.active { color: #fff; background: rgba(255,255,255,.08); }
+  main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+  /* legend folds away behind ⓘ */
+  .sched-legend { display: none; }
+  body.show-legend .sched-legend { display: block; }
+
+  /* bigger tap targets */
+  button, details.teams > summary { min-height: 44px; font-size: 15px; }
+  .toolbar { gap: 6px; }
+  .toolbar > * { flex: 1 1 auto; }
+  details.teams { flex-basis: 100%; }
+  details.teams > summary { max-width: none; display: flex; align-items: center; }
+  .tbox { min-height: 40px; font-size: 14px; }
+  .banner { font-size: 13px; }
+
+  /* schedule cards */
+  .game { grid-template-columns: 54px 1fr; padding: 10px 10px 9px; }
+  .when { font-size: 17px; }
+  .trow .nm { font-size: 17px; }
+  .trow .fi { font-size: 13.5px; }
+  .logo.md { width: 32px; height: 32px; }
+
+  /* results */
+  .row .sc { font-size: 26px; }
+  .phone-only { display: inline; }
+  th.wide, td.wide { display: none; }
+  tr.srow { cursor: pointer; }
+  tr.srow.open + tr.det { display: table-row; }
+  tr.det td { font-size: 13px; color: var(--muted); background: color-mix(in srgb, var(--line) 35%, transparent); white-space: normal; text-align: left; }
+
+  /* Finnish players: two-line game rows instead of a 9-column table */
+  .player .gtable { display: none; }
+  .glist { display: block; }
+  .glist li { padding: 7px 2px; border-top: 1px solid var(--line); }
+  .glist li.hot { background: color-mix(in srgb, var(--gold) 16%, transparent); border-radius: 6px; padding-left: 6px; padding-right: 6px; }
+  .glist .l1 { display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
+  .glist .d { color: var(--muted); font-size: 13px; min-width: 42px; }
+  .glist .o { font-weight: 600; }
+  .glist .v { margin-left: auto; white-space: nowrap; }
+  .glist .l2 { color: var(--muted); font-size: 12.5px; margin-left: 50px; }
+  .lastrow { font-size: 14px; min-height: 44px; }
+}

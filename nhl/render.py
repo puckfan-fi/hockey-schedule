@@ -4,10 +4,10 @@ from html import escape
 import re
 from zoneinfo import ZoneInfo
 
-PAGES = [  # file, label, icon, is_safe
-    ("index.html", "Schedule", "🛡️", True),
-    ("results.html", "Results", "⚠️", False),
-    ("finns.html", "Finnish players", "⚠️", False),
+PAGES = [  # file, label, short label (phone tab bar), icon, is_safe
+    ("index.html", "Schedule", "Schedule", "🛡️", True),
+    ("results.html", "Results", "Results", "⚠️", False),
+    ("finns.html", "Finnish players", "Finns", "⚠️", False),
 ]
 
 
@@ -155,15 +155,22 @@ def night_label(d: date, tonight: date) -> str:
 
 
 # --------------------------------------------------------------------------- page shell
-def page(active: str, title: str, body: str, updated: str, gate_key: str = "", script: str = "") -> str:
-    nav = "".join(
-        f'<a href="{f}" class="{"active" if f == active else ""}" title="{"No results on this page" if safe else "Contains results"}">'
-        f'<span class="ico" aria-hidden="true">{ico}</span>{e(n)}'
-        f'{"" if safe else "<span class=sr> (contains results)</span>"}</a>'
-        for f, n, ico, safe in PAGES
-    )
+def page(active: str, title: str, body: str, updated: str, gate_key: str = "", script: str = "",
+         info: bool = False) -> str:
+    def links(short: bool) -> str:
+        return "".join(
+            f'<a href="{f}" class="{"active" if f == active else ""}" title="{"No results on this page" if safe else "Contains results"}">'
+            f'<span class="ico" aria-hidden="true">{ico}</span><span class="lbl">{e(sn if short else n)}</span>'
+            f'{"" if safe else "<span class=sr> (contains results)</span>"}</a>'
+            for f, n, sn, ico, safe in PAGES)
+    nav = links(False)
+    tabbar = f'<nav class="tabbar" aria-label="Pages">{links(True)}</nav>'
+    info_btn = ('<button type="button" class="iconbtn infobtn" aria-label="Show explanations" '
+                'onclick="document.body.classList.toggle(\'show-legend\')">ⓘ</button>') if info else ""
+    actions = (f'<div class="hacts">{info_btn}<button type="button" class="iconbtn" aria-label="Refresh" '
+               f'onclick="location.reload()">↻</button></div>')
     gate = ""
-    body_cls = "" if dict((f, sf) for f, _, _, sf in PAGES).get(active, True) else "spoilers"
+    body_cls = "" if dict((f, sf) for f, _, _, _, sf in PAGES).get(active, True) else "spoilers"
     if gate_key:
         body_cls += " gated"
         gate = """
@@ -197,8 +204,9 @@ try{{if(sessionStorage.getItem(GATE))document.body.classList.remove('gated')}}ca
 <link rel="stylesheet" href="style.css?v={CSS_VERSION}">
 </head>
 <body class="{body_cls}">
-<header><div class="bar"><div class="title">🏒 Spoiler-free hockey</div><nav>{nav}</nav></div></header>
+<header><div class="bar"><div class="titlebar"><div class="title">🏒 Spoiler-free hockey</div>{actions}</div><nav class="topnav">{nav}</nav></div></header>
 <main>{gate}{body}</main>
+{tabbar}
 <footer>Updated {e(updated)}<br>
 Unofficial, non-commercial fan page for personal use. Not affiliated with, endorsed or sponsored by the
 National Hockey League or any of its teams. Team and league names and logos are trademarks of their respective owners.
@@ -239,10 +247,10 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
         '<button type="button" class="toggle" id="finsOnly" aria-pressed="false">🇫🇮 Games with Finns</button>'
         '<button type="button" onclick="goTonight()">Jump to tonight</button>'
         '</div>',
-        '<p class="legend">📺 In Finland: <span class="svc viaplay">Viaplay</span> = on Viaplay\'s schedule · '
+        '<p class="legend sched-legend">📺 In Finland: <span class="svc viaplay">Viaplay</span> = on Viaplay\'s schedule · '
         '<span class="svc disney">Disney+*</span> = not on Viaplay\'s schedule, which means almost certainly Disney+ (ESPN). '
         'Shown about a week ahead. <span class="prime-key"></span> Gold edge = prime time (starts between 17:00 and 23:00 Finnish time). '
-        + ("" if USE_TEAM_LOGOS else 'Away team = outlined badge.') + ' (G) = goalkeeper.</p>',
+        + ("" if USE_TEAM_LOGOS else 'Away team = outlined badge. ') + 'Away team is listed first. (G) = goalkeeper.</p>',
     ]
     for night in sorted(by_night):
         cls = "day today" if night == tonight else "day"
@@ -259,7 +267,7 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
             elif st == "live":
                 when = f'{start:%H:%M}<small><span class="chip live">Live</span></small>'
             elif st == "played":
-                when = f'{start:%H:%M}{sub}'
+                when = f'{start:%H:%M}<small class="played">✓ Played</small>'
             else:
                 when = f'<span class="chip off">{e(st)}</span>'
             a, h = g["away"], g["home"]
@@ -267,25 +275,26 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
                      "Disney+": '<span class="svc disney" title="Not on Viaplay\'s schedule, which means almost certainly Disney+ (ESPN)">Disney+*</span>'
                      }.get(g["service"], "")
             prime = " prime" if start.hour in PRIME_TIME_HOURS and st == "upcoming" else ""
-            if st == "played":
-                chips = '<span class="chip played">✓ Played</span>' + chips
             meta = [x for x in ([g["game_type"]] if g["game_type"] not in ("", "Regular season") else []) + [g["venue"]] if x]
-            groups = []
-            for side in ("away", "home"):  # away team first, same order as the matchup
-                players = g["finns"][side]
+
+            def trow(side: str) -> str:
+                t, players = g[side], g["finns"][side]
+                fi = ""
                 if players:
                     names = ", ".join(e(p["name"]) + (' <span class="gk">(G)</span>' if p["g"] else "") for p in players)
-                    groups.append(f'<span class="fgrp">{abbr_logo(g[side]["abbrev"], "logo xs")}<span>{names}</span></span>')
-            fin_names = groups
-            fins = f'<span class="finns">🇫🇮 {" ".join(groups)}</span>' if groups else ""
+                    fi = f'<span class="fi">🇫🇮 {names}</span>'
+                return (f'<div class="trow {side}" title="{e(t["place"])} {e(t["name"])}">'
+                        f'{abbr_logo(t["abbrev"], "logo md", away=side == "away")}'
+                        f'<span class="tm"><span class="nm">{e(t["name"] or t["abbrev"])}</span>{fi}</span></div>')
+
+            has_fin = bool(g["finns"]["away"] or g["finns"]["home"])
             out.append(
-                f'<div class="game {e(st)}{prime}" data-teams="{e(a["abbrev"])} {e(h["abbrev"])}" data-finns="{1 if fin_names else 0}">'
+                f'<div class="game {e(st)}{prime}{" has-svc" if chips else ""}" data-teams="{e(a["abbrev"])} {e(h["abbrev"])}" '
+                f'data-finns="{1 if has_fin else 0}">'
                 f'<div class="when">{when}</div><div class="mid">'
-                f'<div class="matchup">'
-                f'<span class="team" title="{e(a["place"])} {e(a["name"])}">{abbr_logo(a["abbrev"], "logo md", away=True)}<span class="nm">{e(a["name"] or a["abbrev"])}</span></span>'
-                f'<span class="at">@</span>'
-                f'<span class="team" title="{e(h["place"])} {e(h["name"])}">{abbr_logo(h["abbrev"], "logo md")}<span class="nm">{e(h["name"] or h["abbrev"])}</span></span>'
-                f'</div><div class="meta">{chips}{fins}<span class="venue">{e(" · ".join(meta))}</span></div></div></div>'
+                f'{f"<div class=svcs>{chips}</div>" if chips else ""}'
+                f'<div class="trows">{trow("away")}{trow("home")}</div>'
+                f'<div class="venue">{e(" · ".join(meta))}</div></div></div>'
             )
         out.append("</section>")
     if not by_night:
@@ -314,7 +323,7 @@ function goTonight(){const el=document.getElementById('tonight');if(el)el.scroll
 apply();
 if(!location.hash){const el=document.getElementById('tonight');if(el)window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-document.querySelector('header').offsetHeight-8)}
 """
-    return page("index.html", "Schedule", "\n".join(out), updated, script=script)
+    return page("index.html", "Schedule", "\n".join(out), updated, script=script, info=True)
 
 
 # --------------------------------------------------------------------------- results
@@ -383,7 +392,7 @@ def render_results(score_days: list, standings: list, fin_ids: set, tonight: dat
             plain = (f'<div class="hdr"><span>{e(when)}</span><span>{e(venue)}</span></div>'
                      f'<div class="row">{abbr_logo(a["abbrev"], "logo md", away=True)}<span><b>{tname(a)}</b></span></div>'
                      f'<div class="row">{abbr_logo(h["abbrev"], "logo md")}<span><b>{tname(h)}</b></span></div>'
-                     f'<button type="button" class="reveal" onclick="toggle(this.closest(\'.result\'),true)">Show result</button>')
+                     f'<button type="button" class="reveal">Show result</button>')
 
             rows = []
             for t, other, is_away in ((a, h, True), (h, a, False)):
@@ -428,7 +437,8 @@ def render_results(score_days: list, standings: list, fin_ids: set, tonight: dat
             full = (f'<div class="hdr"><span>{_outcome(g)}</span><span>{e(venue)}</span></div>'
                     f'{"".join(rows)}{fin_line}{goals_html}'
                     f'<button type="button" class="reveal subtle" onclick="toggle(this.closest(\'.result\'),false)">Hide</button>')
-            out.append(f'<div class="result" data-id="{e(g["id"])}"><div class="plain">{plain}</div><div class="full">{full}</div></div>')
+            out.append(f'<div class="result" data-id="{e(g["id"])}"><div class="plain" role="button" tabindex="0" '
+                       f'onclick="toggle(this.closest(\'.result\'),true)">{plain}</div><div class="full">{full}</div></div>')
         out.append("</div>")
 
     if standings:
@@ -438,7 +448,7 @@ def render_results(score_days: list, standings: list, fin_ids: set, tonight: dat
                    'onclick="document.getElementById(\'standings\').classList.add(\'open\')">Show standings</button>'
                    '<div class="full">'
                    '<p class="legend"><span class="po-key"></span> Playoff spot (top 3 in division) · '
-                   '<span class="tag wc">WC</span> Wild card (2 per conference)</p>')
+                   '<span class="tag wc">WC</span> Wild card (2 per conference)<span class="phone-only"> · Tap a team for W/L/OTL, last 10 and streak.</span></p>')
         divisions: dict = {}
         for t in standings:
             divisions.setdefault((t.get("conferenceName", ""), t.get("divisionName", "")), []).append(t)
@@ -454,12 +464,15 @@ def render_results(score_days: list, standings: list, fin_ids: set, tonight: dat
                 cls = "po" if mk == "div" else "wcrow" if mk else ""
                 tag = f' <span class="tag wc">{mk}</span>' if mk.startswith("WC") else ""
                 rows.append(
-                    f'<tr class="{cls}"><td><span class="tm">{abbr_logo(ab)}{e((t.get("teamCommonName") or {}).get("default", ab))}{tag}</span></td>'
-                    f'<td>{e(t.get("gamesPlayed", ""))}</td><td>{e(t.get("wins", ""))}</td><td>{e(t.get("losses", ""))}</td>'
-                    f'<td>{e(t.get("otLosses", ""))}</td><td class="pts">{e(t.get("points", ""))}</td>'
-                    f'<td>{"+" if gd > 0 else ""}{e(gd)}</td><td>{e(l10)}</td><td>{e(streak)}</td></tr>')
+                    f'<tr class="{cls} srow" onclick="this.classList.toggle(\'open\')"><td><span class="tm">{abbr_logo(ab)}{e((t.get("teamCommonName") or {}).get("default", ab))}{tag}</span></td>'
+                    f'<td>{e(t.get("gamesPlayed", ""))}</td><td class="wide">{e(t.get("wins", ""))}</td><td class="wide">{e(t.get("losses", ""))}</td>'
+                    f'<td class="wide">{e(t.get("otLosses", ""))}</td><td class="pts">{e(t.get("points", ""))}</td>'
+                    f'<td>{"+" if gd > 0 else ""}{e(gd)}</td><td class="wide">{e(l10)}</td><td class="wide">{e(streak)}</td></tr>'
+                    f'<tr class="det"><td colspan="9">W {e(t.get("wins", ""))} · L {e(t.get("losses", ""))} · OTL {e(t.get("otLosses", ""))}'
+                    f' · Last 10: {e(l10)} · Streak: {e(streak)}</td></tr>')
             out.append(f'<div class="scroll"><table><tr><th>{e(div)} <span class="muted">· {e(conf)}</span></th>'
-                       '<th>GP</th><th>W</th><th>L</th><th>OTL</th><th>PTS</th><th>GD</th><th>L10</th><th>Strk</th></tr>'
+                       '<th>GP</th><th class="wide">W</th><th class="wide">L</th><th class="wide">OTL</th><th>PTS</th><th>GD</th>'
+                       '<th class="wide">L10</th><th class="wide">Strk</th></tr>'
                        f'{"".join(rows)}</table></div>')
         out.append("</div></div>")
 
@@ -542,12 +555,12 @@ def render_finns(players: list, tonight: date, updated: str, window_days: int, m
             continue
         pm = tot(p, "plusMinus")
         rows.append(f'<tr class="{"hot" if tot(p, "points") >= 3 else ""}" {attrs(p)}><td><span class="tm">{abbr_logo(p["team"])}{e(name(p))}</span></td>'
-                    f'<td class="l">{e(p["info"].get("positionCode", ""))}</td><td>{len(p["games"])}</td>'
+                    f'<td class="l wide">{e(p["info"].get("positionCode", ""))}</td><td>{len(p["games"])}</td>'
                     f'<td>{tot(p, "goals")}</td><td>{tot(p, "assists")}</td><td class="pts">{tot(p, "points")}</td>'
-                    f'<td>{"+" if pm > 0 else ""}{pm}</td><td>{tot(p, "shots")}</td></tr>')
+                    f'<td>{"+" if pm > 0 else ""}{pm}</td><td class="wide">{tot(p, "shots")}</td></tr>')
     if rows:
-        out.append('<section class="block" data-pos="S"><h2 class="section">Skaters</h2><div class="scroll"><table><tr><th>Player</th><th class="l">Pos</th>'
-                   '<th>GP</th><th>G</th><th>A</th><th>P</th><th>+/-</th><th>SOG</th></tr>' + "".join(rows) + "</table></div></section>")
+        out.append('<section class="block" data-pos="S"><h2 class="section">Skaters</h2><div class="scroll"><table><tr><th>Player</th><th class="l wide">Pos</th>'
+                   '<th>GP</th><th>G</th><th>A</th><th>P</th><th>+/-</th><th class="wide">SOG</th></tr>' + "".join(rows) + "</table></div></section>")
 
     rows = []
     for p in goalies:
@@ -557,10 +570,10 @@ def render_finns(players: list, tonight: date, updated: str, window_days: int, m
         dec = [g.get("decision") for g in p["games"]]
         rec = f'{dec.count("W")}-{dec.count("L")}-{dec.count("O")}'
         rows.append(f'<tr {attrs(p)}><td><span class="tm">{abbr_logo(p["team"])}{e(name(p))}</span></td><td>{len(p["games"])}</td>'
-                    f'<td>{rec}</td><td>{sa}</td><td>{ga}</td><td class="pts">{sv_pct(sa, ga)}</td><td>{tot(p, "shutouts")}</td></tr>')
+                    f'<td>{rec}</td><td class="wide">{sa}</td><td>{ga}</td><td class="pts">{sv_pct(sa, ga)}</td><td class="wide">{tot(p, "shutouts")}</td></tr>')
     if rows:
         out.append('<section class="block" data-pos="G"><h2 class="section">Goalies</h2><div class="scroll"><table><tr><th>Goalie</th><th>GP</th><th>W-L-OT</th>'
-                   '<th>SA</th><th>GA</th><th>SV%</th><th>SO</th></tr>' + "".join(rows) + "</table></div></section>")
+                   '<th class="wide">SA</th><th>GA</th><th>SV%</th><th class="wide">SO</th></tr>' + "".join(rows) + "</table></div></section>")
 
     # Player cards (newest game first)
     out.append('<h2 class="section">Game by game</h2><div class="players">')
@@ -569,7 +582,7 @@ def render_finns(players: list, tonight: date, updated: str, window_days: int, m
             continue
         i = p["info"]
         is_g = i.get("positionCode") == "G"
-        trs = []
+        trs, lis = [], []
         for g in p["games"]:
             d = datetime.strptime(g["gameDate"], "%Y-%m-%d").strftime("%d.%m.")
             opp = f'{"vs" if g.get("homeRoadFlag") == "H" else "@"} {g.get("opponentAbbrev", "")}'
@@ -577,11 +590,18 @@ def render_finns(players: list, tonight: date, updated: str, window_days: int, m
             res_html = f'<span class="res-{res[0].lower()}">{e(res)}</span>' if res else '<span class="muted">–</span>'
             if is_g:
                 sv = f'{g.get("savePctg", 0):.3f}'.lstrip("0") if g.get("shotsAgainst") else "–"
+                lis.append(f'<li><div class="l1"><span class="d">{d}</span><span class="o">{e(opp)}</span>{res_html}'
+                           f'<span class="v"><b>{g.get("shotsAgainst", 0) - g.get("goalsAgainst", 0)}/{g.get("shotsAgainst", 0)}</b> · {sv}</span></div>'
+                           f'<div class="l2">Decision {e(g.get("decision") or "–")} · TOI {e(g.get("toi", ""))}</div></li>')
                 trs.append(f'<tr><td>{d}</td><td class="l">{e(opp)}</td><td class="l">{res_html}</td>'
                            f'<td>{e(g.get("decision") or "–")}</td><td>{g.get("shotsAgainst", 0) - g.get("goalsAgainst", 0)}/{g.get("shotsAgainst", 0)}</td>'
                            f'<td class="pts">{sv}</td><td>{e(g.get("toi", ""))}</td></tr>')
             else:
                 pm = g.get("plusMinus", 0)
+                lis.append(f'<li class="{"hot" if g.get("points", 0) >= 2 else ""}"><div class="l1"><span class="d">{d}</span>'
+                           f'<span class="o">{e(opp)}</span>{res_html}'
+                           f'<span class="v"><b>{g.get("goals", 0)}+{g.get("assists", 0)}</b> · {"+" if pm > 0 else ""}{pm}</span></div>'
+                           f'<div class="l2">{g.get("shots", 0)} SOG · TOI {e(g.get("toi", ""))}</div></li>')
                 trs.append(f'<tr class="{"hot" if g.get("points", 0) >= 2 else ""}"><td>{d}</td><td class="l">{e(opp)}</td>'
                            f'<td class="l">{res_html}</td><td>{g.get("goals", 0)}</td><td>{g.get("assists", 0)}</td>'
                            f'<td class="pts">{g.get("points", 0)}</td><td>{"+" if pm > 0 else ""}{pm}</td>'
@@ -596,7 +616,8 @@ def render_finns(players: list, tonight: date, updated: str, window_days: int, m
             f'<div><div class="nm">{e(name(p))}</div><div class="sub">{abbr_logo(p["team"])}{e(p["team"])} · '
             f'#{e(i.get("sweaterNumber", ""))} · {e(i.get("positionCode", ""))} · {e((i.get("birthCity") or {}).get("default", ""))}</div></div>'
             f'<div class="tot">{summary}</div></div>'
-            f'<div class="scroll"><table>{head}{"".join(trs)}</table></div></div>')
+            f'<div class="scroll gtable"><table>{head}{"".join(trs)}</table></div>'
+            f'<ul class="glist">{"".join(lis)}</ul></div>')
     out.append("</div>")
 
     idle = [p for p in players if not p["games"]]
