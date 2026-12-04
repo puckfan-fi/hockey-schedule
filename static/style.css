@@ -233,15 +233,14 @@ img.tl.dk { display: none; }
 .trow .nm { font-weight: 650; font-size: 16px; line-height: 1.25; }
 .trow .fi { color: var(--fin); font-weight: 600; font-size: 13px; line-height: 1.3; }
 .trow .fi .gk { font-weight: 500; opacity: .8; }
-.game.has-svc .trow.away .nm { padding-right: 86px; }
+
 .game .venue { color: var(--muted); font-size: 12px; margin-top: 2px; }
 .game .venue:empty { display: none; }
 .game.played .trow .nm { font-weight: 500; }
 
 @media (min-width: 601px) {
   /* wider screens: away and home side by side */
-  .trows { grid-template-columns: 1fr 1fr; gap: 4px 18px; padding-right: 90px; }
-  .game.has-svc .trow.away .nm { padding-right: 0; }
+  .trows { grid-template-columns: 1fr 1fr; gap: 4px 18px; }
   .trow.home .nm::before { content: "@ "; color: var(--muted); font-weight: 400; font-size: 13px; }
 }
 
@@ -332,5 +331,27 @@ tr.det { display: none; }
 
 .offtime { color: var(--muted); text-decoration-thickness: 2px; }
 .svcs .chip.off { text-transform: none; font-size: 12px; }
-.game.has-svc.two-chips .trow.away .nm { padding-right: 176px; }
-@media (min-width: 601px) { .game.two-chips .trows { padding-right: 180px; } }
+
+
+
+/* ===================================================================== card v3: teams first */
+.game { display: block; padding: 9px 12px 10px; }
+.ctop { display: flex; align-items: center; gap: 8px; min-height: 26px; margin-bottom: 2px; color: var(--muted); font-size: 14px; }
+.ctop .when { display: flex; align-items: baseline; gap: 7px; }
+.ctop .tt { color: var(--text); font-weight: 600; font-size: 15px; opacity: .85; }
+.ctop .wd.late { color: var(--accent); }
+.ctop .played { font-weight: 600; font-size: 12.5px; }
+.ctop .chip.live { align-self: center; }
+.svcs { position: static; margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.trow { gap: 12px; min-height: 44px; padding: 2px 0; }
+.logo.lg { width: 40px; height: 40px; }
+img.tl.lg { transform: scale(1.12); }
+.badge.lg { font-size: 11.5px; }
+.trow .nm { font-size: 18px; font-weight: 750; letter-spacing: -.2px; }
+.trow .fi { font-weight: 500; font-size: 13.5px; margin-top: 1px; }
+.game .venue { margin: 3px 0 0 52px; font-size: 12px; opacity: .85; }
+.game.played .trow .nm { font-weight: 600; }
+@media (max-width: 600px) {
+  .trow .nm { font-size: 19px; }
+  .game { padding: 9px 12px 10px; }
+}

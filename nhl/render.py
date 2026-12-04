@@ -107,7 +107,7 @@ def headshot(info: dict, team: str) -> str:
     return f'<span class="headshot initials" style="background:{bg};color:{fg}">{e(initials)}</span>'
 
 
-LOGO_PX = {"xs": 18, "sm": 26, "md": 32}  # must match .logo.sm / .logo.md in style.css
+LOGO_PX = {"xs": 18, "sm": 26, "md": 32, "lg": 40}  # must match .logo.sm / .logo.md in style.css
 
 
 def logo(light: str, dark: str, alt: str, cls: str = "logo", away: bool = False) -> str:
@@ -279,15 +279,15 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
         for start, g in by_night[night]:
             st = g["status"]
             late = start.date() > night
-            sub = f'<small class="{"late" if late else ""}">{e(start.strftime("%a"))}</small>'
+            wd = f'<span class="wd{" late" if late else ""}">{e(start.strftime("%a"))}</span>'
             if st == "upcoming":
-                when = f'{start:%H:%M}{sub}'
+                when = f'<b class="tt">{start:%H:%M}</b>{wd}'
             elif st == "live":
-                when = f'{start:%H:%M}<small><span class="chip live">Live</span></small>'
+                when = f'<b class="tt">{start:%H:%M}</b><span class="chip live">Live</span>'
             elif st == "played":
-                when = f'{start:%H:%M}<small class="played">✓ Played</small>'
-            else:  # postponed / cancelled / suspended: original time struck through, status label top-right
-                when = f'<s class="offtime">{start:%H:%M}</s>{sub}'
+                when = f'<b class="tt">{start:%H:%M}</b>{wd}<span class="played">✓ Played</span>'
+            else:  # postponed / cancelled / suspended: original time struck through, status label on the right
+                when = f'<s class="tt offtime">{start:%H:%M}</s>{wd}'
             a, h = g["away"], g["home"]
             chips = {"Viaplay": '<span class="svc viaplay">Viaplay</span>',
                      "Disney+": '<span class="svc disney" title="Not on Viaplay\'s schedule, which means almost certainly Disney+ (ESPN)">Disney+*</span>'
@@ -304,17 +304,17 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
                     names = ", ".join(e(p["name"]) + (' <span class="gk">(G)</span>' if p["g"] else "") for p in players)
                     fi = f'<span class="fi">🇫🇮 {names}</span>'
                 return (f'<div class="trow {side}" title="{e(t["place"])} {e(t["name"])}">'
-                        f'{abbr_logo(t["abbrev"], "logo md", away=side == "away")}'
+                        f'{abbr_logo(t["abbrev"], "logo lg", away=side == "away")}'
                         f'<span class="tm"><span class="nm">{e(t["name"] or t["abbrev"])}</span>{fi}</span></div>')
 
             has_fin = bool(g["finns"]["away"] or g["finns"]["home"])
+            # Card: a quiet top line (time · weekday · status … labels), then the two teams, then the venue.
             out.append(
-                f'<div class="game {e(st)}{prime}{" has-svc" if chips else ""}{" two-chips" if chips.count("<span") > 1 else ""}" data-teams="{e(a["abbrev"])} {e(h["abbrev"])}" '
+                f'<div class="game {e(st)}{prime}" data-teams="{e(a["abbrev"])} {e(h["abbrev"])}" '
                 f'data-finns="{1 if has_fin else 0}">'
-                f'<div class="when">{when}</div><div class="mid">'
-                f'{f"<div class=svcs>{chips}</div>" if chips else ""}'
+                f'<div class="ctop"><span class="when">{when}</span>{f"<span class=svcs>{chips}</span>" if chips else ""}</div>'
                 f'<div class="trows">{trow("away")}{trow("home")}</div>'
-                f'<div class="venue">{e(" · ".join(meta))}</div></div></div>'
+                f'<div class="venue">{e(" · ".join(meta))}</div></div>'
             )
         out.append("</section>")
     if not by_night:
