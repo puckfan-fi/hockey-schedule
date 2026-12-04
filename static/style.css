@@ -355,3 +355,45 @@ img.tl.lg { transform: scale(1.12); }
   .trow .nm { font-size: 19px; }
   .game { padding: 9px 12px 10px; }
 }
+
+/* ===================================================================== Finnish players v2: one card per player */
+.fbar .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.fbar .seg button { border: 0; border-radius: 0; }
+.fbar .seg button + button { border-left: 1px solid var(--line); }
+.pgroup h2.day { margin-top: 14px; }
+.pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px; }
+.pcard { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; cursor: pointer; }
+.ptop { display: flex; align-items: center; gap: 12px; }
+.pwho { min-width: 0; }
+.pnm { font-weight: 750; font-size: 18px; line-height: 1.2; }
+.psub { font-size: 13px; color: var(--muted); }
+.plast { margin-left: auto; text-align: right; white-space: nowrap; padding-left: 8px; }
+.plast .big { font-size: 24px; font-weight: 800; line-height: 1.1; }
+.plast .fire { font-size: 16px; }
+.plast .vs { font-size: 13px; color: var(--muted); }
+.form { display: flex; align-items: center; gap: 5px; margin: 8px 0 0 52px; font-size: 12.5px; color: var(--muted); }
+.form .lbl { margin-right: 2px; }
+.box { min-width: 28px; height: 24px; padding: 0 4px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
+       font-weight: 700; font-size: 12.5px; background: color-mix(in srgb, var(--line) 60%, transparent); color: var(--text); }
+.box.p1 { background: color-mix(in srgb, var(--safe) 22%, var(--card)); color: var(--ok-text); }
+.box.p2 { background: color-mix(in srgb, var(--safe) 45%, var(--card)); color: var(--text); }
+.form .tot { margin-left: auto; color: var(--text); opacity: .85; white-space: nowrap; }
+.form .chev { color: var(--muted); transition: transform .15s; }
+.pcard.open .chev { transform: rotate(180deg); }
+.pcard .pdet { display: none; margin: 8px 0 0 52px; }
+.pcard.open .pdet { display: block; }
+.pdet li { padding: 6px 2px; border-top: 1px solid var(--line); list-style: none; }
+.pdet .l1 { display: flex; align-items: baseline; gap: 8px; font-size: 14.5px; }
+.pdet .d { color: var(--muted); font-size: 13px; min-width: 42px; }
+.pdet .o { font-weight: 600; }
+.pdet .v { margin-left: auto; white-space: nowrap; }
+.pdet .l2 { color: var(--muted); font-size: 12.5px; margin-left: 50px; }
+.idle { margin-top: 16px; font-size: 13px; }
+@media (max-width: 600px) {
+  .pcards { grid-template-columns: 1fr; }
+  .fbar { flex-wrap: wrap; }
+  .fbar .seg { flex: 1 1 auto; }
+  .fbar .seg button { flex: 1; }
+  .fbar #mine { flex-basis: 100%; }
+  .pnm { font-size: 18px; }
+}

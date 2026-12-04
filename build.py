@@ -175,7 +175,9 @@ def main() -> int:
     with open(os.path.join(out, "results.html"), "w", encoding="utf-8") as f:
         f.write(render.render_results(score_days, standings, fin_ids, tonight, tz, updated))
     with open(os.path.join(out, "finns.html"), "w", encoding="utf-8") as f:
-        f.write(render.render_finns(finns, tonight, updated, FINN_WINDOW_DAYS, FINN_MAX_GAMES))
+        team_names = {(t.get("teamAbbrev") or {}).get("default"): (t.get("teamCommonName") or {}).get("default")
+                      for t in standings}
+        f.write(render.render_finns(finns, tonight, updated, FINN_WINDOW_DAYS, FINN_MAX_GAMES, team_names))
     for name in os.listdir(os.path.join(ROOT, "static")):  # css, app icons, manifest
         shutil.copy(os.path.join(ROOT, "static", name), os.path.join(out, name))
 
