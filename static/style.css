@@ -19,7 +19,7 @@ a { color: inherit; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* Header + nav */
-header { background: var(--brand); color: #fff; position: sticky; top: 0; z-index: 20;
+header { background: var(--brand); color: #fff; position: sticky; top: 0; z-index: 100; isolation: isolate; transform: translateZ(0);
          box-shadow: 0 2px 8px rgba(0,0,0,.25); padding-top: env(safe-area-inset-top); }
 .bar { max-width: 860px; margin: 0 auto; padding: 10px 14px 0; }
 .title { font-weight: 800; letter-spacing: .3px; font-size: 17px; }
@@ -67,8 +67,7 @@ details.teams > summary::after { content: " ▾"; color: var(--muted); }
 /* Night headings (sticky under the header) */
 h2.day { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted);
          margin: 18px -14px 6px; padding: 8px 16px; display: flex; align-items: baseline; gap: 8px;
-         position: sticky; top: var(--hdr); z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent);
-         backdrop-filter: blur(6px); }
+         position: sticky; top: var(--hdr); z-index: 5; background: var(--bg); }
 h2.day.today { color: var(--accent); }
 section.dayblock.tonight { background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: 14px;
                            margin: 0 -8px; padding: 0 8px 4px; }
@@ -314,3 +313,6 @@ tr.det { display: none; }
   .glist .l2 { color: var(--muted); font-size: 12.5px; margin-left: 50px; }
   .lastrow { font-size: 14px; min-height: 44px; }
 }
+
+.hacts { position: relative; z-index: 2; }
+.iconbtn { -webkit-tap-highlight-color: rgba(255,255,255,.15); touch-action: manipulation; }

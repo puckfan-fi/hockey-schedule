@@ -212,7 +212,11 @@ Unofficial, non-commercial fan page for personal use. Not affiliated with, endor
 National Hockey League or any of its teams. Team and league names and logos are trademarks of their respective owners.
 Schedule and statistics come from publicly available NHL data.</footer>
 <script>
-document.documentElement.style.setProperty('--hdr', document.querySelector('header').offsetHeight + 'px');
+(function(){{  // keep sticky night headings exactly below the header, even when iOS reports the notch late
+  const hd=document.querySelector('header'), set=()=>document.documentElement.style.setProperty('--hdr', hd.offsetHeight+'px');
+  set(); addEventListener('load',set); addEventListener('resize',set); addEventListener('orientationchange',()=>setTimeout(set,300));
+  if (window.ResizeObserver) new ResizeObserver(set).observe(hd, {{box: 'border-box'}});
+}})();
 function getTeams(){{try{{return JSON.parse(localStorage.getItem('teams')||'[]')}}catch(_){{return []}}}}
 function setTeams(t){{try{{localStorage.setItem('teams',JSON.stringify(t))}}catch(_){{}}}}
 {script}
