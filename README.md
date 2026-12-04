@@ -28,7 +28,8 @@ Open the site in the phone's browser, then:
 - **iPhone (Safari):** Share → *Add to Home Screen*
 - **Android (Chrome):** ⋮ menu → *Add to Home screen* / *Install app*
 
-It then opens full-screen from its own icon, straight to the schedule. Your team filter and
+It then opens full-screen from its own icon, straight to the schedule. On phones the page tabs
+are at the bottom; **ⓘ** shows the explanations and **↻** loads the newest version. Your team filter and
 "Games with Finns" choice are remembered on that device (they're shared by the Schedule and
 Finnish players pages).
 

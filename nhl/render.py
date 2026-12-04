@@ -168,7 +168,7 @@ def page(active: str, title: str, body: str, updated: str, gate_key: str = "", s
     info_btn = ('<button type="button" class="iconbtn infobtn" aria-label="Show explanations" '
                 'onclick="document.body.classList.toggle(\'show-legend\')">ⓘ</button>') if info else ""
     actions = (f'<div class="hacts">{info_btn}<button type="button" class="iconbtn" aria-label="Refresh" '
-               f'onclick="location.reload()">↻</button></div>')
+               f'onclick="refreshPage()">↻</button></div>')
     gate = ""
     body_cls = "" if dict((f, sf) for f, _, _, _, sf in PAGES).get(active, True) else "spoilers"
     if gate_key:
@@ -207,6 +207,7 @@ try{{if(sessionStorage.getItem(GATE))document.body.classList.remove('gated')}}ca
 <header><div class="bar"><div class="titlebar"><div class="title">🏒 Spoiler-free hockey</div>{actions}</div><nav class="topnav">{nav}</nav></div></header>
 <main>{gate}{body}</main>
 {tabbar}
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <footer>Updated {e(updated)}<br>
 Unofficial, non-commercial fan page for personal use. Not affiliated with, endorsed or sponsored by the
 National Hockey League or any of its teams. Team and league names and logos are trademarks of their respective owners.
@@ -217,6 +218,19 @@ Schedule and statistics come from publicly available NHL data.</footer>
   set(); addEventListener('load',set); addEventListener('resize',set); addEventListener('orientationchange',()=>setTimeout(set,300));
   if (window.ResizeObserver) new ResizeObserver(set).observe(hd, {{box: 'border-box'}});
 }})();
+// ↻: fetch a fresh copy (bypassing the phone's cache), keep the scroll position, confirm with a toast
+function refreshPage(){{
+  try{{sessionStorage.setItem('keepScroll', String(scrollY));sessionStorage.setItem('refreshed','1')}}catch(_){{}}
+  location.replace(location.pathname + '?r=' + Date.now());
+}}
+if ('scrollRestoration' in history) history.scrollRestoration='manual';
+const KEEP_SCROLL = (function(){{try{{const v=sessionStorage.getItem('keepScroll');sessionStorage.removeItem('keepScroll');return v===null?null:+v}}catch(_){{return null}}}})();
+addEventListener('load',()=>{{
+  if (KEEP_SCROLL!==null) {{ const go=()=>scrollTo(0,KEEP_SCROLL); go(); requestAnimationFrame(go); setTimeout(go,120); }}
+  let r=null; try{{r=sessionStorage.getItem('refreshed');sessionStorage.removeItem('refreshed')}}catch(_){{}}
+  if (r) {{ const t=document.getElementById('toast'); t.textContent='Refreshed · data updated {e(updated)}'; t.classList.add('on'); setTimeout(()=>t.classList.remove('on'),2600); }}
+  if (location.search.indexOf('r=')>-1) history.replaceState(null,'',location.pathname);
+}});
 function getTeams(){{try{{return JSON.parse(localStorage.getItem('teams')||'[]')}}catch(_){{return []}}}}
 function setTeams(t){{try{{localStorage.setItem('teams',JSON.stringify(t))}}catch(_){{}}}}
 {script}
@@ -251,7 +265,7 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
         '<button type="button" class="toggle" id="finsOnly" aria-pressed="false">🇫🇮 Games with Finns</button>'
         '<button type="button" onclick="goTonight()">Jump to tonight</button>'
         '</div>',
-        '<p class="legend sched-legend">📺 In Finland: <span class="svc viaplay">Viaplay</span> = on Viaplay\'s schedule · '
+        '<p class="legend sched-legend" onclick="document.body.classList.remove(\'show-legend\')">📺 In Finland: <span class="svc viaplay">Viaplay</span> = on Viaplay\'s schedule · '
         '<span class="svc disney">Disney+*</span> = not on Viaplay\'s schedule, which means almost certainly Disney+ (ESPN). '
         'Shown about a week ahead. <span class="prime-key"></span> Gold edge = prime time (starts between 17:00 and 23:00 Finnish time). '
         + ("" if USE_TEAM_LOGOS else 'Away team = outlined badge. ') + 'Away team is listed first. (G) = goalkeeper.</p>',
@@ -272,13 +286,15 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
                 when = f'{start:%H:%M}<small><span class="chip live">Live</span></small>'
             elif st == "played":
                 when = f'{start:%H:%M}<small class="played">✓ Played</small>'
-            else:
-                when = f'<span class="chip off">{e(st)}</span>'
+            else:  # postponed / cancelled / suspended: original time struck through, status label top-right
+                when = f'<s class="offtime">{start:%H:%M}</s>{sub}'
             a, h = g["away"], g["home"]
             chips = {"Viaplay": '<span class="svc viaplay">Viaplay</span>',
                      "Disney+": '<span class="svc disney" title="Not on Viaplay\'s schedule, which means almost certainly Disney+ (ESPN)">Disney+*</span>'
                      }.get(g["service"], "")
             prime = " prime" if start.hour in PRIME_TIME_HOURS and st == "upcoming" else ""
+            if st not in ("upcoming", "live", "played"):
+                chips = f'<span class="chip off">{e(st.capitalize())}</span>' + chips
             meta = [x for x in ([g["game_type"]] if g["game_type"] not in ("", "Regular season") else []) + [g["venue"]] if x]
 
             def trow(side: str) -> str:
@@ -293,7 +309,7 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
 
             has_fin = bool(g["finns"]["away"] or g["finns"]["home"])
             out.append(
-                f'<div class="game {e(st)}{prime}{" has-svc" if chips else ""}" data-teams="{e(a["abbrev"])} {e(h["abbrev"])}" '
+                f'<div class="game {e(st)}{prime}{" has-svc" if chips else ""}{" two-chips" if chips.count("<span") > 1 else ""}" data-teams="{e(a["abbrev"])} {e(h["abbrev"])}" '
                 f'data-finns="{1 if has_fin else 0}">'
                 f'<div class="when">{when}</div><div class="mid">'
                 f'{f"<div class=svcs>{chips}</div>" if chips else ""}'
@@ -302,7 +318,7 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
             )
         out.append("</section>")
     if not by_night:
-        out.append('<p class="muted">No games in this period.</p>')
+        out.append('<p class="muted">No games scheduled in the coming days.</p>')
     out.append('<p class="muted empty" id="nomatch" hidden>No games match the filters.</p>')
 
     script = """
@@ -325,7 +341,7 @@ finBtn.addEventListener('click',()=>{finsOnly=!finsOnly;apply()});
 function clearTeams(){boxes.forEach(b=>b.checked=false);apply()}
 function goTonight(){const el=document.getElementById('tonight');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
 apply();
-if(!location.hash){const el=document.getElementById('tonight');if(el)window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-document.querySelector('header').offsetHeight-8)}
+if(!location.hash&&KEEP_SCROLL===null){const el=document.getElementById('tonight');if(el)window.scrollTo(0,el.getBoundingClientRect().top+window.scrollY-document.querySelector('header').offsetHeight-8)}
 """
     return page("index.html", "Schedule", "\n".join(out), updated, script=script, info=True)
 
@@ -549,8 +565,8 @@ def render_finns(players: list, tonight: date, updated: str, window_days: int, m
             title = night_label(ld, tonight) if (tonight - ld).days <= 1 else f"Latest games · {night_label(ld, tonight)}"
             out.append(f'<h2 class="section">{e(title)}</h2><ul class="lastnight">{"".join(items)}</ul>')
 
-    out.append(f'<p class="legend"><span class="hot-key"></span> Highlighted = 3+ points over the period (tables) '
-               f'or 2+ points in one game.</p>')
+    out.append('<p class="legend"><span class="hot-key"></span> Highlighted = 3+ points over the period (tables) '
+               'or 2+ points in one game.</p>')
 
     # Leaderboards
     rows = []
