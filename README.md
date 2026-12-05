@@ -67,9 +67,11 @@ Requires Python 3.9+ (`python3 --version`). No packages to install.
 
 ```bash
 cd nhl-site
-python3 build.py              # fetches data, writes ./site
-cd site && python3 -m http.server 8000
+python3 serve.py              # builds now, serves http://localhost:8000, rebuilds every 30 min
 ```
+Stop with Ctrl+C. `python3 serve.py --every 15` changes the interval. To build once without a
+server, run `python3 build.py` (pages go to `./site`). On GitHub the scheduled workflow does the
+rebuilding, so `serve.py` is only for local use.
 Open http://localhost:8000. To view it on your phone over home Wi-Fi, use
 `http://<your-mac's-IP>:8000`.
 
@@ -105,3 +107,7 @@ It then rebuilds every 30 minutes. GitHub pauses scheduled runs in public repos 
 - "Finnish players" means Finnish **nationality**, from the NHL stats service (so e.g. Finns born in
   Sweden count). Players who haven't played yet this season fall back to birth country.
   Game-by-game stats come from each player's game log, and the team W/L comes from the score feed.
+- Schedule Finn names: upcoming games use the current roster. Played games use the official game
+  sheet: a Finn who didn't dress is struck through, and a goalkeeper counts only if he *started*
+  (so a pulled starter can't be read from the page). Only player ids and a yes/no flag pass the
+  spoiler whitelist; if a game sheet can't be read, that game simply shows the roster names.

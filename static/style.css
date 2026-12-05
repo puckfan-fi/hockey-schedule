@@ -414,3 +414,9 @@ img.tl.lg { transform: scale(1.12); }
   .pcard.ranked .form, .pcard.ranked .pdet { margin-left: 52px; }
 }
 @media (max-width: 600px) { .fchips #mine { flex-basis: auto; } }
+
+/* Finn who didn't dress (goalie: didn't start) in a played game — strikethrough reads without colour too */
+.trow .fi .dnp, .legend .dnp { text-decoration: line-through; text-decoration-thickness: 1.5px;
+  color: var(--muted); font-weight: 400; }
+.trow .fi .dnp .gk { opacity: 1; }
+.nw { white-space: nowrap; }

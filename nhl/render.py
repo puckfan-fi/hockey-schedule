@@ -268,7 +268,8 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
         '<p class="legend sched-legend" onclick="document.body.classList.remove(\'show-legend\')">📺 In Finland: <span class="svc viaplay">Viaplay</span> = on Viaplay\'s schedule · '
         '<span class="svc disney">Disney+*</span> = not on Viaplay\'s schedule, which means almost certainly Disney+ (ESPN). '
         'Shown about a week ahead. <span class="prime-key"></span> Gold edge = prime time (starts between 17:00 and 23:00 Finnish time). '
-        + ("" if USE_TEAM_LOGOS else 'Away team = outlined badge. ') + 'Away team is listed first. (G) = goalkeeper.</p>',
+        + ("" if USE_TEAM_LOGOS else 'Away team = outlined badge. ') + 'Away team is listed first. (G) = goalkeeper. '
+        '<span class="nw">🇫🇮 <s class="dnp">Name</s></span> = in a played game: didn\'t dress (goalkeepers: didn\'t start).</p>',
     ]
     for night in sorted(by_night):
         cls = "day today" if night == tonight else "day"
@@ -301,13 +302,20 @@ def render_schedule(games: list, tonight: date, tz: ZoneInfo, updated: str) -> s
                 t, players = g[side], g["finns"][side]
                 fi = ""
                 if players:
-                    names = ", ".join(e(p["name"]) + (' <span class="gk">(G)</span>' if p["g"] else "") for p in players)
+                    def nm(p):
+                        t = e(p["name"]) + (' <span class="gk">(G)</span>' if p["g"] else "")
+                        if p["out"]:
+                            tip = "Did not start" if p["g"] else "Did not dress"
+                            t = f'<s class="dnp" title="{tip}">{t}</s>'
+                        return t
+                    names = ", ".join(nm(p) for p in players)
                     fi = f'<span class="fi">🇫🇮 {names}</span>'
                 return (f'<div class="trow {side}" title="{e(t["place"])} {e(t["name"])}">'
                         f'{abbr_logo(t["abbrev"], "logo lg", away=side == "away")}'
                         f'<span class="tm"><span class="nm">{e(t["name"] or t["abbrev"])}</span>{fi}</span></div>')
 
-            has_fin = bool(g["finns"]["away"] or g["finns"]["home"])
+            # "Games with Finns": in played games only counts Finns who actually dressed
+            has_fin = any(not p["out"] for p in g["finns"]["away"] + g["finns"]["home"])
             # Card: a quiet top line (time · weekday · status … labels), then the two teams, then the venue.
             out.append(
                 f'<div class="game {e(st)}{prime}" data-teams="{e(a["abbrev"])} {e(h["abbrev"])}" '

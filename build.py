@@ -62,6 +62,34 @@ def is_finnish(player: dict, nationality: dict) -> bool:
     return player.get("birthCountry") == COUNTRY  # e.g. hasn't played yet this season
 
 
+def game_sheets(games: list) -> dict:
+    """Who dressed in each played game, from the official game sheet (boxscore).
+    Returns ({gameId: {"away": (skater_ids, starting_goalie_ids), "home": (...)}}, {playerId: "K. Kapanen"}).
+    Only player ids leave this function: no stats, minutes, scores or relief appearances —
+    a goalie counts only if he STARTED, so a pulled starter can't be inferred."""
+    played = [g["id"] for g in games if g["status"] == "played"]
+    raw = api.get_many([f"/v1/gamecenter/{i}/boxscore" for i in played])
+    out, names = {}, {}
+    for i in played:
+        pbg = (raw.get(f"/v1/gamecenter/{i}/boxscore") or {}).get("playerByGameStats") or {}
+        sides = {}
+        for side in ("away", "home"):
+            t = pbg.get(f"{side}Team") or {}
+            sk = [p for grp in ("forwards", "defense") for p in t.get(grp) or []]
+            skaters = {p.get("playerId") for p in sk} - {None}
+            names.update({p.get("playerId"): (p.get("name") or {}).get("default", "") for p in sk})
+            starters = {p.get("playerId") for p in t.get("goalies") or [] if p.get("starter") is True} - {None}
+            sides[side] = (skaters, starters)
+        if all(sides[s][0] for s in sides):  # incomplete sheet -> leave the game unmarked
+            out[i] = sides
+    return out, names
+
+
+def short_last_name(boxscore_name: str) -> str:
+    """'K. Kapanen' -> 'Kapanen' (game sheets only have initial + last name)."""
+    return boxscore_name.split(".", 1)[-1].strip() if "." in boxscore_name[:4] else boxscore_name.strip()
+
+
 def collect_schedule(start: date, end: date) -> list:
     """Raw games from the weekly schedule feed, then immediately sanitized."""
     games, cursor, seen = [], start, set()
@@ -128,9 +156,34 @@ def main() -> int:
     print("Where to watch (Viaplay)…")
     viaplay = finland_tv.fetch_viaplay_nhl([today + timedelta(days=i) for i in range(-1, VIAPLAY_DAYS_AHEAD + 1)])
     labels = finland_tv.services(sched, viaplay)
+    print("Game sheets of played games (who dressed)…")
+    sheets, sheet_names = game_sheets(sched)
+    print(f"  {len(sheets)} played games with a game sheet")
+    finn_by_id = {p["info"]["id"]: (p["info"]["lastName"]["default"], p["info"].get("positionCode") == "G") for p in finns}
     for g in sched:
         set_service(g, labels.get(g["id"], ""))
-        set_finns(g, finn_names.get(g["away"]["abbrev"], []), finn_names.get(g["home"]["abbrev"], []))
+        sheet = sheets.get(g["id"])
+        sides = {}
+        for side in ("away", "home"):
+            team = g[side]["abbrev"]
+            if not sheet:  # upcoming game (or no game sheet): the current roster
+                sides[side] = finn_names.get(team, [])
+                continue
+            skaters, starters = sheet[side]
+            ids = [p["info"]["id"] for p in finns if p["team"] == team]
+            # + Finns who dressed but are no longer on this roster (traded, sent down)
+            ids += [pid for pid in sorted(skaters) if pid not in ids and nationality.get(pid) == COUNTRY]
+            row = []
+            for pid in ids:
+                name, is_g = finn_by_id.get(pid) or (short_last_name(sheet_names.get(pid, "")), False)
+                if not name:
+                    continue
+                out_ = (pid not in starters) if is_g else (pid not in skaters)
+                if is_g and not starters:  # no starter flag on the sheet: don't guess
+                    out_ = False
+                row.append((name, is_g, out_))
+            sides[side] = row
+        set_finns(g, sides["away"], sides["home"])
     print(f"  Viaplay: {sum(v == 'Viaplay' for v in labels.values())}, Disney+: {sum(v == 'Disney+' for v in labels.values())}, "
           f"unknown: {sum(v == '' for v in labels.values())}")
     with open(os.path.join(out, "index.html"), "w", encoding="utf-8") as f:

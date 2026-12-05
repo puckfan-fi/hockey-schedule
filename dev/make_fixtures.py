@@ -121,7 +121,24 @@ r["forwards"].append({"id": 8482775, "firstName": {"default": "Oliver"}, "lastNa
 save("/v1/roster/MTL/current", r)
 save("/v1/player/8482775/game-log/now", {"gameLog": []})
 expr = 'seasonId=20262027 and gameTypeId=2 and (nationalityCode="FIN" or birthCountryCode="FIN")'
-for kind, rows in (("skater", [{"playerId": 8482775, "nationalityCode": "FIN", "birthCountryCode": "SWE"}]), ("goalie", [])):
+for kind, rows in (("skater", [{"playerId": 8482775, "nationalityCode": "FIN", "birthCountryCode": "SWE"},
+                              # not on any roster fixture, but dressed CAR@TBL: tests "Finn from the game sheet"
+                              {"playerId": 8479976, "nationalityCode": "FIN", "birthCountryCode": "FIN"}]), ("goalie", [])):
     url = f"https://api.nhle.com/stats/rest/en/{kind}/bios?limit=-1&cayenneExp={urllib.parse.quote(expr)}"
     save(re.sub(r"^https?://", "", url), {"data": rows, "total": len(rows)})
 print("nationality fixtures written")
+
+# ---- boxscores of played games (who dressed). The real feed also has scores and stats: keep a few
+# of those in, so the tests prove they never reach the schedule page.
+for gid, b in json.load(open(os.path.join(HERE, "boxscores.json"), encoding="utf-8")).items():
+    pbg = {}
+    for side in ("awayTeam", "homeTeam"):
+        s = b[side]
+        sk = [{"playerId": i, "name": {"default": n}, "position": p, "goals": 1, "points": 2, "toi": "15:00"} for i, n, p in s["sk"]]
+        pbg[side] = {"forwards": [x for x in sk if x["position"] != "D"], "defense": [x for x in sk if x["position"] == "D"],
+                     "goalies": [{"playerId": i, "name": {"default": n}, "starter": st, "toi": toi, "saveShotsAgainst": "30/32"}
+                                 for i, n, st, toi in s["g"]]}
+    save(f"/v1/gamecenter/{gid}/boxscore", {"id": int(gid), "gameState": b["st"],
+         "awayTeam": {"abbrev": b["a"], "score": 3}, "homeTeam": {"abbrev": b["h"], "score": 2},
+         "gameOutcome": {"lastPeriodType": "OT"}, "playerByGameStats": pbg})
+print("boxscore fixtures written")

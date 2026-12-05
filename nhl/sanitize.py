@@ -99,16 +99,22 @@ def assert_clean(game: dict) -> None:
         fail("finns must have exactly away/home")
     for side in ("away", "home"):
         if not isinstance(f[side], list) or len(f[side]) > 20 or not all(
-                isinstance(n, dict) and set(n) == {"name", "g"} and isinstance(n["name"], str)
-                and _NAME_RE.match(n["name"]) and isinstance(n["g"], bool) for n in f[side]):
-            fail(f"finns.{side} must be plain names with a yes/no goalie flag")
+                isinstance(n, dict) and set(n) == {"name", "g", "out"} and isinstance(n["name"], str)
+                and _NAME_RE.match(n["name"]) and isinstance(n["g"], bool) and isinstance(n["out"], bool)
+                for n in f[side]):
+            fail(f"finns.{side} must be plain names with yes/no goalie and didn't-dress flags")
+        if game["status"] != "played" and any(n["out"] for n in f[side]):
+            fail("didn't-dress marks are only allowed on played games")
     if game["service"] not in SERVICES:
         fail(f"service {game['service']!r} not allowed")
 
 
 def set_finns(game: dict, away: list, home: list) -> dict:
-    """Attach Finnish players per team: [(last_name, is_goalie), ...] (roster info, not results)."""
-    game["finns"] = {side: [{"name": n, "g": bool(g)} for n, g in players]
+    """Attach Finnish players per team: [(last_name, is_goalie[, didnt_dress]), ...].
+    didnt_dress is a plain yes/no: for skaters "not on the game sheet", for goalies "did not start".
+    Nothing else about the game (minutes, relief appearances, stats) can pass through here."""
+    game["finns"] = {side: [{"name": p[0], "g": bool(p[1]), "out": bool(p[2]) if len(p) > 2 else False}
+                            for p in players]
                      for side, players in (("away", away), ("home", home))}
     assert_clean(game)
     return game
